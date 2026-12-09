@@ -39,6 +39,30 @@ function drawBackground() {
     ctx.fillRect(0, 400, canvas.width, 50);
 }
 
+
+// Tree positions
+let trees = [
+    { x: 250, y: 350 },
+    { x: 550, y: 350 },
+    { x: 700, y: 350 }
+];
+
+// Draw trees
+function drawTrees() {
+    trees.forEach(tree => {
+
+        // Tree trunk
+        ctx.fillStyle = "#8B4513";
+        ctx.fillRect(tree.x + 15, tree.y + 30, 15, 40);
+
+        // Tree leaves
+        ctx.fillStyle = "#006400";
+        ctx.beginPath();
+        ctx.arc(tree.x + 22, tree.y + 20, 30, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
 // Draw clouds
 function drawCloud(x, y) {
     ctx.fillStyle = "white";
@@ -91,6 +115,7 @@ function update() {
 function gameLoop() {
     drawBackground();
     updateClouds();
+    drawTrees();
     update();
     drawPlayer();
 
