@@ -1,3 +1,4 @@
+
 * {
     margin: 0;
     padding: 0;
@@ -6,43 +7,73 @@
 
 body {
     font-family: Arial, sans-serif;
-    background: linear-gradient(
-        to bottom,
-        #87ceeb,
-        #e0f6ff
-    );
+    background: linear-gradient(to bottom, #38bdf8, #e0f6ff);
     text-align: center;
     min-height: 100vh;
 }
 
 h1 {
-    color: #ffffff;
+    color: white;
     padding: 30px;
     font-size: 36px;
+    text-shadow: 2px 2px 5px #2563eb;
 }
 
 #game-container {
     background: white;
-    width: 80%;
-    max-width: 600px;
-    margin: 50px auto;
-    padding: 40px;
+    width: 85%;
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 30px;
     border-radius: 20px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    position: relative;
+}
+
+#start-screen {
+    background: linear-gradient(135deg, #2563eb, #38bdf8);
+    color: white;
+    padding: 60px 20px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+}
+
+#start-screen h2 {
+    font-size: 35px;
+    margin-bottom: 15px;
+}
+
+#start-screen p {
+    font-size: 18px;
 }
 
 button {
-    background: #2563eb;
+    background: #f97316;
     color: white;
     border: none;
-    padding: 12px 25px;
-    margin-top: 20px;
-    border-radius: 10px;
+    padding: 15px 35px;
+    margin-top: 25px;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
     cursor: pointer;
+    transition: 0.3s;
 }
+
+button:hover {
+    background: #ea580c;
+    transform: scale(1.05);
+}
+
 canvas {
+    display: none;
     background: #bde7ff;
     border: 3px solid #2563eb;
     border-radius: 12px;
     max-width: 100%;
+}
+
+#game-container > p {
+    margin-top: 15px;
+    color: #334155;
 }

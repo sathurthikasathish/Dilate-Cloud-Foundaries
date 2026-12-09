@@ -1,6 +1,55 @@
 
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+
+const startScreen = document.getElementById("start-screen");
+const startButton = document.getElementById("startButton");
+
+// Game state
+let gameStarted = false;
+let gameOver = false;
+let score = 0;
+
+// Sound effects using Web Audio
+let audioContext;
+
+function playSound(frequency, duration = 0.15) {
+    if (!audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.15, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + duration
+    );
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+}
+
+// Background music
+let musicTimer;
+
+function startMusic() {
+    if (musicTimer) return;
+
+    const notes = [261, 329, 392, 329, 293, 349, 440, 349];
+    let index = 0;
+
+    musicTimer = setInterval(() => {
+        if (gameStarted && !gameOver) {
+            playSound(notes[index], 0.3);
+            index = (index + 1) % notes.length;
+        }
+    }, 450);
+}
 
 // Player
 const player = {
@@ -16,7 +65,10 @@ const keys = {};
 
 window.addEventListener("keydown", (e) => {
     keys[e.key] = true;
-    if (e.key.startsWith("Arrow")) e.preventDefault();
+
+    if (e.key.startsWith("Arrow")) {
+        e.preventDefault();
+    }
 });
 
 window.addEventListener("keyup", (e) => {
@@ -38,8 +90,6 @@ let trees = [
 
 // Coins
 let coins = [];
-let score = 0;
-let gameOver = false;
 
 // Reset game
 function resetGame() {
@@ -55,6 +105,22 @@ function resetGame() {
         { x: 650, y: 320, collected: false }
     ];
 }
+
+// Start button
+startButton.addEventListener("click", () => {
+    audioContext = new (window.AudioContext ||
+        window.webkitAudioContext)();
+
+    audioContext.resume();
+
+    resetGame();
+
+    gameStarted = true;
+    startScreen.style.display = "none";
+    canvas.style.display = "block";
+
+    startMusic();
+});
 
 // Background
 function drawBackground() {
@@ -117,6 +183,7 @@ function checkCollision() {
             player.y + player.height > treeBox.y
         ) {
             gameOver = true;
+            playSound(120, 0.5);
         }
     });
 }
@@ -152,6 +219,7 @@ function collectCoins() {
             if (distance < 28) {
                 coin.collected = true;
                 score += 10;
+                playSound(700, 0.15);
             }
         }
     });
@@ -164,24 +232,60 @@ function drawScore() {
     ctx.fillText("Score: " + score, 20, 35);
 }
 
-// Player
+// Improved player design
 function drawPlayer() {
-    ctx.fillStyle = "orange";
-    ctx.fillRect(
+    // Shadow
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.beginPath();
+    ctx.ellipse(
+        player.x + 20,
+        player.y + 42,
+        20,
+        5,
+        0,
+        0,
+        Math.PI * 2
+    );
+    ctx.fill();
+
+    // Orange body
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.roundRect(
         player.x,
         player.y,
         player.width,
-        player.height
+        player.height,
+        10
     );
+    ctx.fill();
 
+    // Eyes
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(player.x + 12, player.y + 14, 5, 0, Math.PI * 2);
+    ctx.arc(player.x + 28, player.y + 14, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pupils
+    ctx.fillStyle = "black";
+    ctx.beginPath();
+    ctx.arc(player.x + 13, player.y + 14, 2, 0, Math.PI * 2);
+    ctx.arc(player.x + 29, player.y + 14, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Smile
     ctx.strokeStyle = "black";
     ctx.lineWidth = 2;
-    ctx.strokeRect(
-        player.x,
-        player.y,
-        player.width,
-        player.height
+    ctx.beginPath();
+    ctx.arc(
+        player.x + 20,
+        player.y + 23,
+        8,
+        0.2,
+        Math.PI - 0.2
     );
+    ctx.stroke();
 }
 
 // Movement
@@ -191,8 +295,15 @@ function update() {
     if (keys["ArrowUp"]) player.y -= player.speed;
     if (keys["ArrowDown"]) player.y += player.speed;
 
-    player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
-    player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+    player.x = Math.max(
+        0,
+        Math.min(canvas.width - player.width, player.x)
+    );
+
+    player.y = Math.max(
+        0,
+        Math.min(canvas.height - player.height, player.y)
+    );
 }
 
 // Game over screen
@@ -218,7 +329,7 @@ function drawGameOver() {
     ctx.textAlign = "left";
 }
 
-// Restart button click
+// Restart button
 canvas.addEventListener("click", (e) => {
     if (!gameOver) return;
 
@@ -232,34 +343,36 @@ canvas.addEventListener("click", (e) => {
         mouseY >= 270 && mouseY <= 320
     ) {
         resetGame();
+        playSound(500);
     }
 });
 
 // Game loop
 function gameLoop() {
-    drawBackground();
-    updateClouds();
-    drawTrees();
-
-    if (!gameOver) {
-        update();
-        checkCollision();
+    if (gameStarted) {
+        drawBackground();
+        updateClouds();
+        drawTrees();
 
         if (!gameOver) {
-            collectCoins();
+            update();
+            checkCollision();
+
+            if (!gameOver) {
+                collectCoins();
+            }
         }
-    }
 
-    drawCoins();
-    drawScore();
-    drawPlayer();
+        drawCoins();
+        drawScore();
+        drawPlayer();
 
-    if (gameOver) {
-        drawGameOver();
+        if (gameOver) {
+            drawGameOver();
+        }
     }
 
     requestAnimationFrame(gameLoop);
 }
 
-resetGame();
 gameLoop();
