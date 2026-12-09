@@ -13,6 +13,7 @@ let gameWon = false;
 
 let score = 0;
 let level = 1;
+let lives = 3;
 
 // Audio
 let audioContext;
@@ -28,7 +29,7 @@ function playSound(frequency, duration = 0.15) {
     gain.connect(audioContext.destination);
 
     oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.15, audioContext.currentTime);
+    gain.gain.setValueAtTime(0.12, audioContext.currentTime);
     gain.gain.exponentialRampToValueAtTime(
         0.001,
         audioContext.currentTime + duration
@@ -55,21 +56,36 @@ function startMusic() {
 
 // Five level settings
 const levelSettings = {
-    1: { speed: 5, cloudSpeed: 1, coinCount: 3 },
-    2: { speed: 5.5, cloudSpeed: 1.3, coinCount: 4 },
-    3: { speed: 6, cloudSpeed: 1.6, coinCount: 5 },
-    4: { speed: 6.5, cloudSpeed: 2, coinCount: 6 },
-    5: { speed: 7, cloudSpeed: 2.4, coinCount: 7 }
+    1: { speed: 5, cloudSpeed: 1, coinCount: 3, obstacleSpeed: 2 },
+    2: { speed: 5.5, cloudSpeed: 1.3, coinCount: 4, obstacleSpeed: 2.5 },
+    3: { speed: 6, cloudSpeed: 1.6, coinCount: 5, obstacleSpeed: 3 },
+    4: { speed: 6.5, cloudSpeed: 2, coinCount: 6, obstacleSpeed: 3.5 },
+    5: { speed: 7, cloudSpeed: 2.4, coinCount: 7, obstacleSpeed: 4 }
+};
+
+// Different level backgrounds
+const backgrounds = {
+    1: { sky: "#87CEEB", ground: "#228B22", name: "GREEN LAND" },
+    2: { sky: "#FFB76B", ground: "#C27B36", name: "DESERT" },
+    3: { sky: "#263859", ground: "#34495E", name: "NIGHT WORLD" },
+    4: { sky: "#D6F0FF", ground: "#A8D8EA", name: "ICE WORLD" },
+    5: { sky: "#301934", ground: "#6A287E", name: "MAGIC WORLD" }
 };
 
 // Player
 const player = {
     x: 100,
-    y: 300,
+    y: 360,
     width: 40,
     height: 40,
-    speed: 5
+    speed: 5,
+    velocityY: 0,
+    jumping: false
 };
+
+const gravity = 0.65;
+const jumpPower = -13;
+const groundY = 360;
 
 // Keyboard
 const keys = {};
@@ -77,8 +93,20 @@ const keys = {};
 window.addEventListener("keydown", (e) => {
     keys[e.key] = true;
 
-    if (e.key.startsWith("Arrow")) {
+    if (["ArrowLeft", "ArrowRight", " "].includes(e.key)) {
         e.preventDefault();
+    }
+
+    if (
+        e.code === "Space" &&
+        gameStarted &&
+        !gameOver &&
+        !levelComplete &&
+        !player.jumping
+    ) {
+        player.velocityY = jumpPower;
+        player.jumping = true;
+        playSound(450, 0.1);
     }
 });
 
@@ -92,7 +120,7 @@ let clouds = [
     { x: 450, y: 120, speed: 0.7 }
 ];
 
-// Trees
+// Trees (decoration)
 let trees = [
     { x: 250, y: 350 },
     { x: 550, y: 350 },
@@ -102,30 +130,52 @@ let trees = [
 // Coins
 let coins = [];
 
-// Create coins
 function createCoins() {
-    const positions = [
-        120, 220, 320, 420, 520, 620, 720
-    ];
+    const positions = [150, 250, 350, 450, 550, 650, 750];
 
     coins = [];
 
     for (let i = 0; i < levelSettings[level].coinCount; i++) {
         coins.push({
             x: positions[i],
-            y: 320,
+            y: 350,
             collected: false
         });
     }
+}
+
+// Moving obstacles
+let obstacles = [];
+
+function createObstacles() {
+    obstacles = [
+        {
+            x: 450,
+            y: 372,
+            width: 35,
+            height: 28,
+            speed: levelSettings[level].obstacleSpeed
+        },
+        {
+            x: 750,
+            y: 372,
+            width: 35,
+            height: 28,
+            speed: levelSettings[level].obstacleSpeed * 0.8
+        }
+    ];
 }
 
 // Reset game
 function resetGame() {
     level = 1;
     score = 0;
+    lives = 3;
 
     player.x = 100;
-    player.y = 300;
+    player.y = groundY;
+    player.velocityY = 0;
+    player.jumping = false;
 
     gameOver = false;
     levelComplete = false;
@@ -134,12 +184,14 @@ function resetGame() {
     player.speed = levelSettings[level].speed;
 
     createCoins();
+    createObstacles();
 }
 
 // Start game
 startButton.addEventListener("click", () => {
-    audioContext = new (window.AudioContext ||
-        window.webkitAudioContext)();
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
 
     audioContext.resume();
 
@@ -155,16 +207,28 @@ startButton.addEventListener("click", () => {
 
 // Background
 function drawBackground() {
-    ctx.fillStyle = "#87CEEB";
+    const bg = backgrounds[level];
+
+    ctx.fillStyle = bg.sky;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = "#228B22";
+    // Sun
+    ctx.fillStyle = "#FFD700";
+    ctx.beginPath();
+    ctx.arc(700, 80, 35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ground
+    ctx.fillStyle = bg.ground;
     ctx.fillRect(0, 400, canvas.width, 50);
+
+    ctx.fillStyle = "rgba(255,255,255,0.25)";
+    ctx.fillRect(0, 400, canvas.width, 5);
 }
 
 // Clouds
 function drawCloud(x, y) {
-    ctx.fillStyle = "white";
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
     ctx.beginPath();
 
     ctx.arc(x, y, 25, 0, Math.PI * 2);
@@ -199,24 +263,60 @@ function drawTrees() {
     });
 }
 
-// Collision
-function checkCollision() {
-    trees.forEach(tree => {
-        const treeBox = {
-            x: tree.x + 5,
-            y: tree.y + 30,
-            width: 35,
-            height: 40
-        };
+// Obstacles
+function updateObstacles() {
+    obstacles.forEach(obstacle => {
+        obstacle.x -= obstacle.speed;
 
+        if (obstacle.x < -obstacle.width) {
+            obstacle.x = canvas.width + Math.random() * 250;
+        }
+
+        // Draw obstacle
+        ctx.fillStyle = "#6B4423";
+        ctx.beginPath();
+        ctx.roundRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height,
+            8
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "#A07850";
+        ctx.beginPath();
+        ctx.arc(obstacle.x + 10, obstacle.y + 8, 5, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+// Collision with obstacles
+let invulnerable = 0;
+
+function checkObstacleCollision() {
+    if (invulnerable > 0) {
+        invulnerable--;
+        return;
+    }
+
+    obstacles.forEach(obstacle => {
         if (
-            player.x < treeBox.x + treeBox.width &&
-            player.x + player.width > treeBox.x &&
-            player.y < treeBox.y + treeBox.height &&
-            player.y + player.height > treeBox.y
+            player.x + 5 < obstacle.x + obstacle.width &&
+            player.x + player.width - 5 > obstacle.x &&
+            player.y + 5 < obstacle.y + obstacle.height &&
+            player.y + player.height > obstacle.y
         ) {
-            gameOver = true;
-            playSound(120, 0.5);
+            lives--;
+            invulnerable = 90;
+
+            obstacle.x = canvas.width + 150;
+
+            playSound(150, 0.4);
+
+            if (lives <= 0) {
+                gameOver = true;
+            }
         }
     });
 }
@@ -225,12 +325,12 @@ function checkCollision() {
 function drawCoins() {
     coins.forEach(coin => {
         if (!coin.collected) {
-            ctx.fillStyle = "gold";
+            ctx.fillStyle = "#FFD700";
             ctx.beginPath();
             ctx.arc(coin.x, coin.y, 12, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.strokeStyle = "orange";
+            ctx.strokeStyle = "#FF8C00";
             ctx.lineWidth = 3;
             ctx.stroke();
         }
@@ -249,7 +349,7 @@ function collectCoins() {
                 centerY - coin.y
             );
 
-            if (distance < 28) {
+            if (distance < 32) {
                 coin.collected = true;
                 score += 10;
                 playSound(700, 0.15);
@@ -262,7 +362,6 @@ function collectCoins() {
         coins.every(coin => coin.collected)
     ) {
         levelComplete = true;
-
         playSound(850, 0.4);
 
         if (level === 5) {
@@ -271,40 +370,45 @@ function collectCoins() {
     }
 }
 
-// Score and level
+// Score, level and lives
 function drawScore() {
     ctx.fillStyle = "black";
-    ctx.font = "bold 22px Arial";
+    ctx.font = "bold 21px Arial";
 
     ctx.textAlign = "left";
     ctx.fillText("Score: " + score, 20, 35);
+    ctx.fillText("Lives: " + "❤️".repeat(lives), 20, 65);
 
     ctx.textAlign = "right";
     ctx.fillText("Level: " + level + "/5", 780, 35);
+    ctx.font = "bold 15px Arial";
+    ctx.fillText(backgrounds[level].name, 780, 60);
 
     ctx.textAlign = "left";
 }
 
-// Improved player
+// Player
 function drawPlayer() {
+    // Blink after collision
+    if (invulnerable > 0 && Math.floor(invulnerable / 6) % 2 === 0) {
+        return;
+    }
+
     ctx.fillStyle = "rgba(0,0,0,0.2)";
     ctx.beginPath();
-
     ctx.ellipse(
         player.x + 20,
-        player.y + 42,
+        405,
         20,
         5,
         0,
         0,
         Math.PI * 2
     );
-
     ctx.fill();
 
     ctx.fillStyle = "#f97316";
     ctx.beginPath();
-
     ctx.roundRect(
         player.x,
         player.y,
@@ -312,32 +416,26 @@ function drawPlayer() {
         player.height,
         10
     );
-
     ctx.fill();
 
     // Eyes
     ctx.fillStyle = "white";
     ctx.beginPath();
-
     ctx.arc(player.x + 12, player.y + 14, 5, 0, Math.PI * 2);
     ctx.arc(player.x + 28, player.y + 14, 5, 0, Math.PI * 2);
-
     ctx.fill();
 
     // Pupils
     ctx.fillStyle = "black";
     ctx.beginPath();
-
     ctx.arc(player.x + 13, player.y + 14, 2, 0, Math.PI * 2);
     ctx.arc(player.x + 29, player.y + 14, 2, 0, Math.PI * 2);
-
     ctx.fill();
 
     // Smile
     ctx.strokeStyle = "black";
     ctx.lineWidth = 2;
     ctx.beginPath();
-
     ctx.arc(
         player.x + 20,
         player.y + 23,
@@ -345,54 +443,59 @@ function drawPlayer() {
         0.2,
         Math.PI - 0.2
     );
-
     ctx.stroke();
 }
 
-// Movement
+// Movement and jumping physics
 function update() {
     player.speed = levelSettings[level].speed;
 
     if (keys["ArrowRight"]) player.x += player.speed;
     if (keys["ArrowLeft"]) player.x -= player.speed;
-    if (keys["ArrowUp"]) player.y -= player.speed;
-    if (keys["ArrowDown"]) player.y += player.speed;
+
+    // Jump gravity
+    player.y += player.velocityY;
+    player.velocityY += gravity;
+
+    if (player.y >= groundY) {
+        player.y = groundY;
+        player.velocityY = 0;
+        player.jumping = false;
+    }
 
     player.x = Math.max(
         0,
         Math.min(canvas.width - player.width, player.x)
     );
-
-    player.y = Math.max(
-        0,
-        Math.min(canvas.height - player.height, player.y)
-    );
 }
 
 // Level complete screen
 function drawLevelComplete() {
-    ctx.fillStyle = "rgba(0,0,0,0.75)";
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.textAlign = "center";
 
     if (gameWon) {
         ctx.fillStyle = "#FFD700";
-        ctx.font = "bold 48px Arial";
-        ctx.fillText("YOU WON!", 400, 160);
+        ctx.font = "bold 52px Arial";
+        ctx.fillText("YOU WON!", 400, 130);
 
         ctx.fillStyle = "white";
-        ctx.font = "24px Arial";
-        ctx.fillText("All 5 Levels Completed!", 400, 215);
-        ctx.fillText("Final Score: " + score, 400, 255);
+        ctx.font = "25px Arial";
+        ctx.fillText("🏆 All 5 Levels Completed!", 400, 190);
+        ctx.fillText("Final Score: " + score, 400, 235);
+
+        // Celebration stars
+        ctx.font = "35px Arial";
+        ctx.fillText("🎉 ⭐ 🎊 ⭐ 🎉", 400, 275);
 
         ctx.fillStyle = "#22c55e";
-        ctx.fillRect(300, 290, 200, 55);
+        ctx.fillRect(300, 310, 200, 55);
 
         ctx.fillStyle = "white";
         ctx.font = "bold 20px Arial";
-        ctx.fillText("PLAY AGAIN", 400, 325);
-
+        ctx.fillText("PLAY AGAIN", 400, 345);
     } else {
         ctx.fillStyle = "#FFD700";
         ctx.font = "bold 40px Arial";
@@ -415,40 +518,48 @@ function drawLevelComplete() {
 
 // Game over screen
 function drawGameOver() {
-    ctx.fillStyle = "rgba(0,0,0,0.75)";
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.textAlign = "center";
 
-    ctx.fillStyle = "white";
+    ctx.fillStyle = "#FF4444";
     ctx.font = "bold 48px Arial";
     ctx.fillText("GAME OVER", 400, 190);
 
+    ctx.fillStyle = "white";
     ctx.font = "24px Arial";
     ctx.fillText("Final Score: " + score, 400, 235);
+    ctx.fillText("You used all your lives!", 400, 260);
 
     ctx.fillStyle = "#FFD700";
-    ctx.fillRect(325, 270, 150, 50);
+    ctx.fillRect(325, 290, 150, 50);
 
     ctx.fillStyle = "black";
     ctx.font = "bold 20px Arial";
-    ctx.fillText("RESTART", 400, 303);
+    ctx.fillText("RESTART", 400, 323);
 
     ctx.textAlign = "left";
 }
 
 // Next level
 function nextLevel() {
+    if (level >= 5) return;
+
     level++;
 
     player.x = 100;
-    player.y = 300;
+    player.y = groundY;
+    player.velocityY = 0;
+    player.jumping = false;
 
     levelComplete = false;
+    invulnerable = 0;
 
     player.speed = levelSettings[level].speed;
 
     createCoins();
+    createObstacles();
 
     playSound(600, 0.3);
 }
@@ -466,7 +577,7 @@ canvas.addEventListener("click", (e) => {
     if (levelComplete) {
         if (
             mouseX >= 300 && mouseX <= 500 &&
-            mouseY >= 280 && mouseY <= 345
+            mouseY >= 280 && mouseY <= 365
         ) {
             if (gameWon) {
                 resetGame();
@@ -481,7 +592,7 @@ canvas.addEventListener("click", (e) => {
     if (gameOver) {
         if (
             mouseX >= 325 && mouseX <= 475 &&
-            mouseY >= 270 && mouseY <= 320
+            mouseY >= 290 && mouseY <= 340
         ) {
             resetGame();
             playSound(500);
@@ -498,11 +609,23 @@ function gameLoop() {
 
         if (!gameOver && !levelComplete) {
             update();
-            checkCollision();
+            updateObstacles();
+            checkObstacleCollision();
 
             if (!gameOver) {
                 collectCoins();
             }
+        } else {
+            // Keep obstacles visible behind the overlay
+            obstacles.forEach(obstacle => {
+                ctx.fillStyle = "#6B4423";
+                ctx.fillRect(
+                    obstacle.x,
+                    obstacle.y,
+                    obstacle.width,
+                    obstacle.height
+                );
+            });
         }
 
         drawCoins();
