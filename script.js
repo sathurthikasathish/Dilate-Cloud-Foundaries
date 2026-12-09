@@ -63,6 +63,28 @@ function drawTrees() {
     });
 }
 
+
+function checkCollision() {
+    trees.forEach(tree => {
+        const treeBox = {
+            x: tree.x + 5,
+            y: tree.y + 30,
+            width: 35,
+            height: 40
+        };
+
+        if (
+            player.x < treeBox.x + treeBox.width &&
+            player.x + player.width > treeBox.x &&
+            player.y < treeBox.y + treeBox.height &&
+            player.y + player.height > treeBox.y
+        ) {
+            player.x = 100;
+            player.y = 300;
+        }
+    });
+}
+
 // Draw clouds
 function drawCloud(x, y) {
     ctx.fillStyle = "white";
@@ -88,6 +110,8 @@ function updateClouds() {
 }
 
 // Draw player
+
+    
 function drawPlayer() {
     ctx.fillStyle = "orange";
 
@@ -97,7 +121,18 @@ function drawPlayer() {
         player.width,
         player.height
     );
+
+    // Player outline
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(
+        player.x,
+        player.y,
+        player.width,
+        player.height
+    );
 }
+
 
 // Player movement
 function update() {
@@ -117,10 +152,10 @@ function gameLoop() {
     updateClouds();
     drawTrees();
     update();
+    checkCollision();
     drawPlayer();
 
     requestAnimationFrame(gameLoop);
 }
 
-// Start game
 gameLoop();
