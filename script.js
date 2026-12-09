@@ -32,3 +32,31 @@ function drawBackground() {
 
 // Start drawing
 drawBackground();
+// Player character
+const player = {
+    x: 100,
+    y: 350,
+    width: 35,
+    height: 45,
+    color: "#ff5733"
+};
+
+// Draw player
+function drawPlayer() {
+    ctx.fillStyle = player.color;
+
+    ctx.fillRect(
+        player.x,
+        player.y,
+        player.width,
+        player.height
+    );
+}
+
+// Draw game
+function drawGame() {
+    drawBackground();
+    drawPlayer();
+}
+
+drawGame();
