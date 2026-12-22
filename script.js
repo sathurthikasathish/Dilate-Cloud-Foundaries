@@ -87,6 +87,10 @@ const gravity = 0.65;
 const jumpPower = -13;
 const groundY = 360;
 
+// Player animation
+let animationFrame = 0;
+let animationTimer = 0;
+
 // Keyboard
 const keys = {};
 
@@ -120,7 +124,7 @@ let clouds = [
     { x: 450, y: 120, speed: 0.7 }
 ];
 
-// Trees (decoration)
+// Trees
 let trees = [
     { x: 250, y: 350 },
     { x: 550, y: 350 },
@@ -176,6 +180,9 @@ function resetGame() {
     player.y = groundY;
     player.velocityY = 0;
     player.jumping = false;
+
+    animationFrame = 0;
+    animationTimer = 0;
 
     gameOver = false;
     levelComplete = false;
@@ -272,7 +279,6 @@ function updateObstacles() {
             obstacle.x = canvas.width + Math.random() * 250;
         }
 
-        // Draw obstacle
         ctx.fillStyle = "#6B4423";
         ctx.beginPath();
         ctx.roundRect(
@@ -387,13 +393,31 @@ function drawScore() {
     ctx.textAlign = "left";
 }
 
-// Player
+// Animated Player
 function drawPlayer() {
+    // Animation movement
+    animationTimer++;
+
+    if (animationTimer % 8 === 0) {
+        animationFrame++;
+    }
+
+    const moving = keys["ArrowRight"] || keys["ArrowLeft"];
+
+    const bounce = player.jumping
+        ? 0
+        : moving
+            ? Math.sin(animationFrame * 0.3) * 3
+            : Math.sin(animationFrame * 0.08) * 1;
+
+    const drawY = player.y + bounce;
+
     // Blink after collision
     if (invulnerable > 0 && Math.floor(invulnerable / 6) % 2 === 0) {
         return;
     }
 
+    // Player shadow
     ctx.fillStyle = "rgba(0,0,0,0.2)";
     ctx.beginPath();
     ctx.ellipse(
@@ -407,11 +431,12 @@ function drawPlayer() {
     );
     ctx.fill();
 
+    // Player body
     ctx.fillStyle = "#f97316";
     ctx.beginPath();
     ctx.roundRect(
         player.x,
-        player.y,
+        drawY,
         player.width,
         player.height,
         10
@@ -421,15 +446,15 @@ function drawPlayer() {
     // Eyes
     ctx.fillStyle = "white";
     ctx.beginPath();
-    ctx.arc(player.x + 12, player.y + 14, 5, 0, Math.PI * 2);
-    ctx.arc(player.x + 28, player.y + 14, 5, 0, Math.PI * 2);
+    ctx.arc(player.x + 12, drawY + 14, 5, 0, Math.PI * 2);
+    ctx.arc(player.x + 28, drawY + 14, 5, 0, Math.PI * 2);
     ctx.fill();
 
     // Pupils
     ctx.fillStyle = "black";
     ctx.beginPath();
-    ctx.arc(player.x + 13, player.y + 14, 2, 0, Math.PI * 2);
-    ctx.arc(player.x + 29, player.y + 14, 2, 0, Math.PI * 2);
+    ctx.arc(player.x + 13, drawY + 14, 2, 0, Math.PI * 2);
+    ctx.arc(player.x + 29, drawY + 14, 2, 0, Math.PI * 2);
     ctx.fill();
 
     // Smile
@@ -438,7 +463,7 @@ function drawPlayer() {
     ctx.beginPath();
     ctx.arc(
         player.x + 20,
-        player.y + 23,
+        drawY + 23,
         8,
         0.2,
         Math.PI - 0.2
@@ -486,7 +511,6 @@ function drawLevelComplete() {
         ctx.fillText("🏆 All 5 Levels Completed!", 400, 190);
         ctx.fillText("Final Score: " + score, 400, 235);
 
-        // Celebration stars
         ctx.font = "35px Arial";
         ctx.fillText("🎉 ⭐ 🎊 ⭐ 🎉", 400, 275);
 
@@ -616,7 +640,6 @@ function gameLoop() {
                 collectCoins();
             }
         } else {
-            // Keep obstacles visible behind the overlay
             obstacles.forEach(obstacle => {
                 ctx.fillStyle = "#6B4423";
                 ctx.fillRect(
