@@ -1,4 +1,5 @@
 
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -12,6 +13,7 @@ let levelComplete = false;
 let gameWon = false;
 
 let score = 0;
+let highScore = Number(localStorage.getItem("cloudHighScore")) || 0;
 let level = 1;
 let lives = 3;
 
@@ -30,10 +32,7 @@ function playSound(frequency, duration = 0.15) {
 
     oscillator.frequency.value = frequency;
     gain.gain.setValueAtTime(0.12, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        audioContext.currentTime + duration
-    );
+    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
 
     oscillator.start();
     oscillator.stop(audioContext.currentTime + duration);
@@ -219,13 +218,11 @@ function drawBackground() {
     ctx.fillStyle = bg.sky;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Sun
     ctx.fillStyle = "#FFD700";
     ctx.beginPath();
     ctx.arc(700, 80, 35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ground
     ctx.fillStyle = bg.ground;
     ctx.fillRect(0, 400, canvas.width, 50);
 
@@ -358,6 +355,13 @@ function collectCoins() {
             if (distance < 32) {
                 coin.collected = true;
                 score += 10;
+
+                // Save high score
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem("cloudHighScore", highScore);
+                }
+
                 playSound(700, 0.15);
             }
         }
@@ -383,7 +387,8 @@ function drawScore() {
 
     ctx.textAlign = "left";
     ctx.fillText("Score: " + score, 20, 35);
-    ctx.fillText("Lives: " + "❤️".repeat(lives), 20, 65);
+    ctx.fillText("High Score: " + highScore, 20, 60);
+    ctx.fillText("Lives: " + "❤️".repeat(lives), 20, 85);
 
     ctx.textAlign = "right";
     ctx.fillText("Level: " + level + "/5", 780, 35);
@@ -395,7 +400,6 @@ function drawScore() {
 
 // Animated Player
 function drawPlayer() {
-    // Animation movement
     animationTimer++;
 
     if (animationTimer % 8 === 0) {
@@ -412,7 +416,6 @@ function drawPlayer() {
 
     const drawY = player.y + bounce;
 
-    // Blink after collision
     if (invulnerable > 0 && Math.floor(invulnerable / 6) % 2 === 0) {
         return;
     }
@@ -478,7 +481,6 @@ function update() {
     if (keys["ArrowRight"]) player.x += player.speed;
     if (keys["ArrowLeft"]) player.x -= player.speed;
 
-    // Jump gravity
     player.y += player.velocityY;
     player.velocityY += gravity;
 
