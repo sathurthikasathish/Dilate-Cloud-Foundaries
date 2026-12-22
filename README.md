@@ -12,3 +12,8 @@ A 2D browser-based platformer game.
 - Player movement
 - Platform challenges
 - Two playable levels
+
+## Game Objective
+
+Navigate through substation relay trenches,
+solve solenoid puzzles and avoid electrical hazards.
