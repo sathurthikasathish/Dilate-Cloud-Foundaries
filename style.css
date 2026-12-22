@@ -77,3 +77,16 @@ canvas {
     margin-top: 15px;
     color: #334155;
 }
+#pauseButton {
+    display: none;
+    margin: 10px auto;
+    padding: 12px 30px;
+    background: #7c3aed;
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+#pauseButton:hover {
+    background: #5b21b6;
+}
